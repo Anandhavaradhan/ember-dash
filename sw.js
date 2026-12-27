@@ -1,6 +1,6 @@
 // Lets the website open and play with no internet. tools/site.mjs fills in the lists.
-const GAME = 'game-194064f7ad', HAND = 'hand-e042f332c2';
-const NOW = ["./","icon-192.png","icon-512.png","icon-mask.png","manifest.webmanifest","src/firebase-4UDYEWF6.js","src/game-AFBASR3T.js","src/hand-worker.js","style-aa767e1ca7.css","vendor/fonts/grandstander.woff2"];
+const GAME = 'game-8428517440', HAND = 'hand-e042f332c2';
+const NOW = ["./","icon-192.png","icon-512.png","icon-mask.png","manifest.webmanifest","src/firebase-4UDYEWF6.js","src/game-NDOLCENL.js","src/hand-worker.js","style-c5fa7c68b1.css","vendor/fonts/grandstander.woff2"];
 const LATER = ["vendor/mediapipe/hand_landmarker.task","vendor/mediapipe/vision_bundle.js","vendor/mediapipe/vision_wasm_internal.js","vendor/mediapipe/vision_wasm_internal.wasm"];
 
 self.addEventListener('install', (e) => {
