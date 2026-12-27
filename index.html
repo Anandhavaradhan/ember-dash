@@ -1,17 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-offline="sw.js">
 <head>
 <meta charset="utf-8">
 <title>Ember Dash</title>
+<meta name="description" content="A 3D runner you play by moving your hand in front of the camera. Slide to change lane, lift to jump, drop to roll, close your fist to become a comet.">
 <meta name="claude:search" content="Ember Dash is a 3D endless runner played by moving a hand in front of the camera. A small living ember runs a three-lane road in the sky, relights lanterns, collects sparks and escapes a tide of ink. Slide a hand sideways to change lane, lift it to jump, drop it to roll, close a fist to become a comet. Also plays with arrow keys or swipes. Six runners, scarves, trails and gear to buy with collected sparks, a leaderboard, and online accounts that keep each player’s progress. Hand tracking game, gesture game, lane runner.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a7f9e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c2 6 9 9 9 17a9 9 0 0 1-18 0c0-5 4-6 4-11 3 1 4 3 5 5 1-3 1-7 0-11z' fill='%23ff6a2b'/><circle cx='16' cy='21' r='6' fill='%233b2436'/><circle cx='14' cy='20' r='1.4' fill='%23fff'/><circle cx='19' cy='20' r='1.4' fill='%23fff'/></svg>">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<link rel="stylesheet" href="style-aa767e1ca7.css">
+<link rel="modulepreload" href="src/game-AFBASR3T.js">
+<link rel="preload" href="vendor/fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ember Dash">
+<meta property="og:description" content="A 3D runner you play by moving your hand in front of the camera. Slide to change lane, lift to jump, drop to roll, close your fist to become a comet.">
+<meta property="og:url" content="https://anandhavaradhan.github.io/ember-dash/">
+<meta property="og:image" content="https://anandhavaradhan.github.io/ember-dash/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body data-screen="boot">
 <canvas id="stage" aria-label="The running game"></canvas>
+<p id="boot">Ember Dash</p>
 <div id="ink" aria-hidden="true"></div>
 <div id="speed" aria-hidden="true"></div>
 
@@ -20,6 +31,7 @@
     <div class="score"><span id="score">0</span><b id="mult">×1</b></div>
     <div class="line"><span id="dist">0 m</span><span class="sparks"><i></i><span id="sparks">0</span></span></div>
     <div id="health" class="health" role="img" aria-label="3 of 3 flames"></div>
+    <p id="rival" class="rival"></p>
     <div id="powers" class="powers"></div>
   </div>
   <button id="flare" class="flare" type="button" aria-label="Comet"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><circle id="ring" cx="40" cy="40" r="34" pathLength="100"/></svg><span id="flaretext">Comet</span></button>
@@ -33,6 +45,7 @@
 
 <div id="tools" class="tools">
   <button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Sound on</span></button>
+  <button id="opensettings" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.2 2h3.6l.5 2.7 1.9.8 2.3-1.6 2.6 2.6-1.6 2.3.8 1.9 2.7.5v3.6l-2.7.5-.8 1.9 1.6 2.3-2.6 2.6-2.3-1.6-1.9.8-.5 2.7h-3.6l-.5-2.7-1.9-.8-2.3 1.6-2.6-2.6 1.6-2.3-.8-1.9L1 14.8v-3.6l2.7-.5.8-1.9-1.6-2.3 2.6-2.6 2.3 1.6 1.9-.8zM12 8.4a4.1 4.1 0 1 0 0 8.2 4.1 4.1 0 0 0 0-8.2z"/></svg><span>Settings</span></button>
   <button id="pause" type="button">Pause</button>
 </div>
 
@@ -42,6 +55,7 @@
 </div>
 
 <p id="toast" class="toast" role="status"></p>
+<div id="goalcard" class="goalcard" role="status"></div>
 <div id="coach" class="coach"><div id="coachart"></div><p id="coachtext"></p><div id="coachdots" class="dots"></div><button id="skip" type="button" class="plain">Skip practice</button></div>
 
 <main>
@@ -54,6 +68,7 @@
     </div>
     <p id="menunote" class="note" role="status">Uses your camera. The picture never leaves this device.</p>
     <ul id="moves" class="moves"></ul>
+    <ul class="goals" aria-label="Goals"></ul>
     <p id="bestline" class="best"></p>
   </section>
 
@@ -84,15 +99,16 @@
   <section class="screen panel" data-for="paused">
     <h2 id="pausetitle">Paused</h2>
     <p id="pausetext"></p>
-    <label class="slider" id="senswrap">Hand sensitivity <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
-    <label class="slider">Graphics <select id="look"><option value="auto">Automatic</option><option value="smooth">Smoothest</option><option value="pretty">Prettiest</option></select></label>
+    <ul class="goals" aria-label="Goals"></ul>
     <div class="row"><button id="resume" type="button" class="big">Keep running</button><button id="quit" type="button" class="big second">End run</button></div>
+    <button id="pausesettings" type="button" class="plain">Settings</button>
   </section>
 
   <section class="screen panel over" data-for="over">
     <h2 id="overtitle">Snuffed out</h2>
     <p class="final" id="final">0</p>
     <p id="overtext"></p>
+    <ul class="goals" aria-label="Goals"></ul>
     <div class="row"><button id="again" type="button" class="big"><i id="fistfill"></i><span id="againtext">Run again</span></button><button id="overshop" type="button" class="big second">Shop</button><button id="home" type="button" class="big second">Title screen</button></div>
   </section>
 
@@ -136,12 +152,25 @@
     <button id="boardback" type="button" class="plain">Back</button>
   </section>
 
+  <section class="screen panel settings" data-for="settings">
+    <h2>Settings</h2>
+    <div class="knobs">
+      <label>Music <input id="music" type="range" min="0" max="1" step="0.05"></label>
+      <label>Sound effects <input id="effects" type="range" min="0" max="1" step="0.05"></label>
+      <label id="senswrap">Hand sensitivity <input id="sens" type="range" min="0.6" max="1.6" step="0.1"></label>
+      <label>Graphics <select id="look"><option value="auto">Automatic</option><option value="smooth">Smoothest</option><option value="pretty">Prettiest</option></select></label>
+      <label id="buzzwrap" class="switch">Vibration <input id="buzz" type="checkbox" role="switch"></label>
+      <label class="switch">Practise before the next run <input id="drill" type="checkbox" role="switch"></label>
+    </div>
+    <button id="settingsback" type="button" class="plain">Back</button>
+  </section>
+
   <section class="screen panel" data-for="broken">
     <h2>This browser can’t draw the game</h2>
     <p id="brokentext">Ember Dash needs WebGL 2. Try a recent Chrome, Edge, Firefox or Safari with graphics acceleration turned on.</p>
   </section>
 </main>
 <p id="count" class="count" aria-live="assertive"></p>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/game-AFBASR3T.js"></script>
 </body>
 </html>
